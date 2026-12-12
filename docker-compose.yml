@@ -17,11 +17,13 @@ services:
       resources:
         limits:
           cpus: "0.5"
-          memory: 512M
+          memory: 768M
     environment:
       - BASE_URL=https://${SERVICE}.${DOMAIN}
       - PLAYWRIGHT_DRIVER_URL=ws://browser-chrome:3000/?stealth=1&--disable-web-security=true
       - HIDE_REFERER=true
+      - FETCH_WORKERS=2
+      - SCREESHOT_MAX_HEIGHT=10000
     links:
       - browser-chrome
     volumes:
