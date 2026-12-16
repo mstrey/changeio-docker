@@ -20,12 +20,10 @@ services:
           memory: 768M
     environment:
       - BASE_URL=https://${SERVICE}.${DOMAIN}
-      - PLAYWRIGHT_DRIVER_URL=ws://browser-chrome:3000/?stealth=1&--disable-web-security=true
+      - PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000
       - HIDE_REFERER=true
       - FETCH_WORKERS=2
-      - SCREESHOT_MAX_HEIGHT=10000
-    links:
-      - browser-chrome
+      - SCREENSHOT_MAX_HEIGHT=10000
     volumes:
       - changedetection-data:/datastore
       - /etc/timezone:/etc/timezone:ro
@@ -36,7 +34,7 @@ services:
     networks:
       - frontend
     depends_on:
-      browser-chrome:
+      sockpuppetbrowser:
         condition: service_started
     labels:
       - "traefik.enable=true"
@@ -44,10 +42,13 @@ services:
       - "traefik.http.routers.${SERVICE}.rule=Host(`${SERVICE}.${DOMAIN}`)"
       - "traefik.http.routers.${SERVICE}.entrypoints=web"
 
-  browser-chrome:
-    hostname: browser-chrome
-    container_name: browser-chrome
-    image: browserless/chrome:latest
+  sockpuppetbrowser:
+    hostname: sockpuppetbrowser
+    container_name: sockpuppetbrowser
+    image: dgtlmoon/sockpuppetbrowser:latest
+    # Necessário para o sandbox do Chrome em várias plataformas (recomendação do changedetection.io)
+    cap_add:
+      - SYS_ADMIN
     deploy:
       resources:
         limits:
@@ -57,22 +58,15 @@ services:
       - SCREEN_WIDTH=1920
       - SCREEN_HEIGHT=1024
       - SCREEN_DEPTH=16
-      - CONNECTION_TIMEOUT=300000
-      - MAX_CONCURRENT_SESSIONS=5
-      - FETCH_WORKERS=5
-    ports:
-      - "3000:3000"
-    shm_size: "2g"
+      # Um Chrome por conexão; acompanha o FETCH_WORKERS=2 do changedetection com folga
+      - MAX_CONCURRENT_CHROME_PROCESSES=3
+      # O padrão da imagem é DEBUG: muito log escrito no cartão SD
+      - LOG_LEVEL=WARNING
+    # Sem "ports": o websocket não tem autenticação, então só é acessível pela rede interna
+    shm_size: "1g"
     networks:
       - frontend
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:3000/" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
     volumes:
-      - /dev/shm:/dev/shm
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     restart: unless-stopped

@@ -1,5 +1,5 @@
 # changeio
-Instância docker do changedetection.io com chrome.
+Instância docker do changedetection.io com Chrome headless via [sockpuppetbrowser](https://github.com/dgtlmoon/sockpuppetbrowser).
 
 ## Senha para acesso web
 
